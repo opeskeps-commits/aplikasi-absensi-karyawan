@@ -14,9 +14,17 @@
         <p class="header-subtitle">Kerangka Awal Aplikasi Berbasis Web &amp; LocalStorage</p>
       </div>
       <div class="header-meta">
-        <span class="env-badge" id="env-badge" aria-label="Environment aplikasi">
+        <label class="env-select-wrap" for="env-switcher">
+          <span class="sr-only">Pilih Environment</span>
+          <select id="env-switcher" class="env-select" aria-label="Pilih Environment">
+            <option value="dev">Development (dev_)</option>
+            <option value="test">Testing (test_)</option>
+            <option value="prod">Production (prod_)</option>
+          </select>
+        </label>
+        <span class="env-badge env-dev" id="env-badge" aria-label="Environment aplikasi">
           <span class="env-dot" aria-hidden="true"></span>
-          Environment: Development
+          <span id="env-badge-text">Environment: Development (dev_)</span>
         </span>
       </div>
     </header>
@@ -291,6 +299,9 @@
     </footer>
   </div>
 
+  <script src="config/config.dev.js" defer></script>
+  <script src="config/config.test.js" defer></script>
+  <script src="config/config.prod.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

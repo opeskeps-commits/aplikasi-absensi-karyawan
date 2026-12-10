@@ -1,13 +1,20 @@
 'use strict';
 
+const ACTIVE_ENV_STORAGE_KEY = 'absensi_active_env';
+
 /**
- * Konfigurasi dasar & kunci LocalStorage aplikasi.
+ * Konfigurasi aktif & kunci LocalStorage aplikasi (diisi dari config/*.js).
  */
 const APP_CONFIG = {
+  env: 'dev',
   environment: 'Development',
+  debug: true,
+  storagePrefix: 'dev_',
+  autoSeed: false,
+  seedKaryawan: [],
   storageKeys: {
-    karyawan: 'absensi_karyawan_data',
-    absensi: 'absensi_riwayat_data',
+    karyawan: 'dev_absensi_karyawan_data',
+    absensi: 'dev_absensi_riwayat_data',
   },
 };
 
@@ -20,14 +27,107 @@ const appState = {
 };
 
 /**
- * Menyiapkan key LocalStorage dengan array kosong jika belum tersedia.
+ * Menulis log debug hanya jika mode debug aktif.
+ */
+function debugLog(...args) {
+  if (APP_CONFIG.debug) {
+    console.debug('[Absensi]', ...args);
+  }
+}
+
+/**
+ * Menentukan environment awal dari URL (?env=...) atau LocalStorage.
+ */
+function resolveInitialEnvironmentKey() {
+  const params = new URLSearchParams(window.location.search);
+  const queryEnv = params.get('env');
+  const envs = window.APP_ENVIRONMENTS || {};
+
+  if (queryEnv && envs[queryEnv]) {
+    return queryEnv;
+  }
+
+  const savedEnv = localStorage.getItem(ACTIVE_ENV_STORAGE_KEY);
+  if (savedEnv && envs[savedEnv]) {
+    return savedEnv;
+  }
+
+  return 'dev';
+}
+
+/**
+ * Menerapkan konfigurasi environment aktif, memperbarui badge UI, dan memuat ulang data.
+ */
+function applyEnvironment(envKey, shouldReloadUI = true) {
+  const envs = window.APP_ENVIRONMENTS || {};
+  const selected = envs[envKey] || envs.dev || {
+    env: 'dev',
+    label: 'Development',
+    debug: true,
+    storagePrefix: 'dev_',
+    autoSeed: false,
+    seedKaryawan: [],
+  };
+
+  APP_CONFIG.env = selected.env;
+  APP_CONFIG.environment = selected.label;
+  APP_CONFIG.debug = Boolean(selected.debug);
+  APP_CONFIG.storagePrefix = selected.storagePrefix || '';
+  APP_CONFIG.autoSeed = Boolean(selected.autoSeed);
+  APP_CONFIG.seedKaryawan = Array.isArray(selected.seedKaryawan)
+    ? selected.seedKaryawan
+    : [];
+  APP_CONFIG.storageKeys = {
+    karyawan: `${APP_CONFIG.storagePrefix}absensi_karyawan_data`,
+    absensi: `${APP_CONFIG.storagePrefix}absensi_riwayat_data`,
+  };
+
+  localStorage.setItem(ACTIVE_ENV_STORAGE_KEY, APP_CONFIG.env);
+
+  const badge = document.getElementById('env-badge');
+  const badgeText = document.getElementById('env-badge-text');
+  if (badge) {
+    badge.className = `env-badge env-${APP_CONFIG.env}`;
+  }
+  if (badgeText) {
+    badgeText.textContent = `Environment: ${APP_CONFIG.environment} (${APP_CONFIG.storagePrefix})`;
+  }
+
+  const switcher = document.getElementById('env-switcher');
+  if (switcher && switcher.value !== APP_CONFIG.env) {
+    switcher.value = APP_CONFIG.env;
+  }
+
+  initStorageStructure();
+  loadAppState();
+  debugLog('Environment aktif:', APP_CONFIG.env, APP_CONFIG);
+
+  if (shouldReloadUI) {
+    renderKaryawanTable();
+    renderKaryawanOptions();
+    renderAbsenMasukTable();
+    renderAbsenPulangTable();
+    renderRekapitulasiTable();
+  }
+}
+
+/**
+ * Menyiapkan key LocalStorage (dan auto-seed dummy jika diaktifkan di config).
  */
 function initStorageStructure() {
-  Object.values(APP_CONFIG.storageKeys).forEach((key) => {
-    if (localStorage.getItem(key) === null) {
-      localStorage.setItem(key, JSON.stringify([]));
-    }
-  });
+  if (localStorage.getItem(APP_CONFIG.storageKeys.karyawan) === null) {
+    const initialKaryawan = APP_CONFIG.autoSeed
+      ? APP_CONFIG.seedKaryawan.map((item) => ({ ...item }))
+      : [];
+    localStorage.setItem(
+      APP_CONFIG.storageKeys.karyawan,
+      JSON.stringify(initialKaryawan)
+    );
+  }
+
+  if (localStorage.getItem(APP_CONFIG.storageKeys.absensi) === null) {
+    localStorage.setItem(APP_CONFIG.storageKeys.absensi, JSON.stringify([]));
+  }
 }
 
 /**
@@ -667,9 +767,18 @@ function initTabNavigation() {
   });
 }
 
+function initEnvironmentSwitcher() {
+  const switcher = document.getElementById('env-switcher');
+  if (!switcher) return;
+
+  switcher.addEventListener('change', (event) => {
+    applyEnvironment(event.target.value, true);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  initStorageStructure();
-  loadAppState();
+  applyEnvironment(resolveInitialEnvironmentKey(), false);
+  initEnvironmentSwitcher();
   initTabNavigation();
   initKaryawanModule();
   initAbsenMasukModule();
