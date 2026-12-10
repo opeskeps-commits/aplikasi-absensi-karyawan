@@ -349,12 +349,12 @@ function catatWaktuAbsensi(karyawanId, tanggal, tipe, waktuSekarang = new Date()
   const jam = String(waktuSekarang.getHours()).padStart(2, '0');
   const menit = String(waktuSekarang.getMinutes()).padStart(2, '0');
   const detik = String(waktuSekarang.getSeconds()).padStart(2, '0');
-  const waktuFormatted = `${jam}:${menit}:${detik}`;
+  const waktuFormatted = `${jam}:${menit}:${detik} WIB`;
   const totalDetik =
     waktuSekarang.getHours() * 3600 +
     waktuSekarang.getMinutes() * 60 +
     waktuSekarang.getSeconds();
-  const batasMasukDetik = 8 * 3600;
+  const batasMasukDetik = 8 * 3600 + 15 * 60; // 08:15:00
   const statusMasuk = totalDetik <= batasMasukDetik ? 'Tepat Waktu' : 'Terlambat';
   // --- Akhir bagian format waktu & batas masuk ---
 
