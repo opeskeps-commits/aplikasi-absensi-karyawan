@@ -74,11 +74,66 @@
         <div class="card">
           <div class="card-header">
             <h2>Data Karyawan</h2>
-            <span class="status-pill">Kerangka Awal</span>
+            <span class="status-pill">Aktif</span>
           </div>
-          <div class="placeholder-box">
-            <p>Area modul <strong>Data Karyawan</strong> (CRUD data karyawan &amp; penyimpanan LocalStorage).</p>
-            <p class="placeholder-hint">Logika fitur akan diimplementasikan pada branch terpisah.</p>
+
+          <form id="form-karyawan" class="app-form" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="input-nik">NIK</label>
+                <input
+                  type="text"
+                  id="input-nik"
+                  name="nik"
+                  placeholder="Contoh: EMP001"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="input-nama">Nama Karyawan</label>
+                <input
+                  type="text"
+                  id="input-nama"
+                  name="nama"
+                  placeholder="Masukkan nama lengkap"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="input-jabatan">Jabatan</label>
+                <input
+                  type="text"
+                  id="input-jabatan"
+                  name="jabatan"
+                  placeholder="Contoh: Staff IT"
+                  required
+                />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Tambah Karyawan</button>
+            </div>
+          </form>
+
+          <div id="karyawan-feedback" class="feedback-message" role="status" aria-live="polite" hidden></div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="tabel-karyawan">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>NIK</th>
+                  <th>Nama</th>
+                  <th>Jabatan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tabel-karyawan-body">
+                <tr>
+                  <td colspan="5" class="empty-row">Belum ada data karyawan.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
