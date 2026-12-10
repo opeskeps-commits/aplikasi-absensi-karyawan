@@ -21,3 +21,13 @@ Logika fitur belum diimplementasikan pada kerangka awal ini dan akan dikerjakan 
 ## Cara Menjalankan
 
 1. Buka file `index.html` langsung di browser, atau jalankan melalui web server lokal (misalnya XAMPP `http://localhost/aplikasi%20absensi%20karyawan/`).
+
+## Panduan Pengujian (Test Runner)
+
+Aplikasi menyediakan panel **Test Runner** di bagian bawah halaman (`index.html`) yang dapat dijalankan dengan menekan tombol **Jalankan Pengujian**. Pengujian dijalankan secara terisolasi oleh fungsi `jalankanPengujianAplikasi()` di `app.js` dengan menyimpan snapshot data `appState` dan `LocalStorage` sebelum pengujian lalu memulihkannya kembali setelah selesai.
+
+Ringkasan 3 skenario pengujian yang dijalankan:
+
+1. **Skenario 1: Tambah karyawan baru** — Menguji `tambahKaryawan('UT-001', 'Karyawan Uji', 'QA Tester')` dan memastikan data karyawan berhasil ditambahkan ke `appState.karyawan` serta tersimpan di `LocalStorage`.
+2. **Skenario 2: Absen masuk pertama berhasil** — Menguji `catatWaktuAbsensi()` untuk absen masuk pertama pada tanggal `2026-12-10` pukul `07:30:00` dan memastikan pencatatan berhasil dengan status `IN-OK`.
+3. **Skenario 3: Absen masuk kedua di hari yang sama ditolak** — Menguji `catatWaktuAbsensi()` ulang pada tanggal `2026-12-10` pukul `08:00:00` dan memastikan sistem menolak absen masuk ganda (`ok === false`) tanpa menambah duplikasi data di `appState.absensi`.
