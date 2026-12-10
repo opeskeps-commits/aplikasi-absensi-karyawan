@@ -441,7 +441,7 @@ function catatWaktuAbsensi(karyawanId, tanggal, tipe, waktuSekarang = new Date()
   if (existingRecord && existingRecord.jamMasuk) {
     return {
       ok: false,
-      message: `Gagal: ${karyawan.nama} sudah melakukan absen masuk pada tanggal ${cleanTanggal}.`,
+      message: `Peringatan: ${karyawan.nama} sudah tercatat melakukan absen masuk pada tanggal ${cleanTanggal} (${existingRecord.jamMasuk}). Setiap karyawan hanya diperbolehkan absen masuk satu kali di tanggal yang sama.`,
     };
   }
 
