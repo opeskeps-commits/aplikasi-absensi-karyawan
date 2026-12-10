@@ -297,13 +297,46 @@ function catatWaktuAbsensi(karyawanId, tanggal, tipe, waktuSekarang = new Date()
     return { ok: false, message: 'Data karyawan tidak ditemukan.' };
   }
 
-  if (cleanTipe !== 'masuk') {
+  if (cleanTipe !== 'masuk' && cleanTipe !== 'pulang') {
     return { ok: false, message: `Tipe absensi "${tipe}" tidak didukung.` };
   }
 
   const existingRecord = appState.absensi.find(
     (item) => item.karyawanId === cleanKaryawanId && item.tanggal === cleanTanggal
   );
+
+  if (cleanTipe === 'pulang') {
+    if (!existingRecord || !existingRecord.jamMasuk) {
+      return {
+        ok: false,
+        message: `Gagal: ${karyawan.nama} belum melakukan absen masuk pada tanggal ${cleanTanggal}.`,
+      };
+    }
+
+    if (existingRecord.jamPulang) {
+      return {
+        ok: false,
+        message: `Gagal: ${karyawan.nama} sudah melakukan absen pulang pada tanggal ${cleanTanggal}.`,
+      };
+    }
+
+    const jamP = String(waktuSekarang.getHours()).padStart(2, '0');
+    const menitP = String(waktuSekarang.getMinutes()).padStart(2, '0');
+    const detikP = String(waktuSekarang.getSeconds()).padStart(2, '0');
+    const jamPulangFormatted = `${jamP}:${menitP}:${detikP}`;
+    const jamPulangMs = waktuSekarang.getTime();
+
+    existingRecord.jamPulang = jamPulangFormatted;
+    existingRecord.jamPulangMs = jamPulangMs;
+    existingRecord.durasiKerja = hitungDurasiKerja(existingRecord.jamMasukMs, jamPulangMs);
+    saveAbsensiState();
+
+    return {
+      ok: true,
+      message: `Absen pulang berhasil untuk ${karyawan.nama} (${jamPulangFormatted}, durasi ${existingRecord.durasiKerja}).`,
+      data: existingRecord,
+    };
+  }
 
   if (existingRecord && existingRecord.jamMasuk) {
     return {
@@ -345,6 +378,21 @@ function catatWaktuAbsensi(karyawanId, tanggal, tipe, waktuSekarang = new Date()
     message: `Absen masuk berhasil untuk ${karyawan.nama} (${waktuFormatted} - ${statusMasuk}).`,
     data: recordBaru,
   };
+}
+
+/**
+ * Menghitung durasi kerja antara waktu masuk dan pulang dalam format jam & menit.
+ */
+function hitungDurasiKerja(jamMasukMs, jamPulangMs) {
+  if (typeof jamMasukMs !== 'number' || typeof jamPulangMs !== 'number') {
+    return '-';
+  }
+
+  const selisihMs = Math.max(0, jamPulangMs - jamMasukMs);
+  const totalMenit = Math.floor(selisihMs / 60000);
+  const jam = Math.floor(totalMenit / 60);
+  const menit = totalMenit % 60;
+  return `${jam} jam ${menit} menit`;
 }
 
 /**
@@ -432,6 +480,165 @@ function initAbsenMasukModule() {
 }
 
 /**
+ * Merender tabel riwayat absen pulang.
+ */
+function renderAbsenPulangTable() {
+  const tbody = document.getElementById('tabel-absen-pulang-body');
+  if (!tbody) return;
+
+  tbody.innerHTML = '';
+
+  const records = appState.absensi.filter((item) => Boolean(item.jamPulang));
+  if (records.length === 0) {
+    const emptyRow = document.createElement('tr');
+    const emptyCell = document.createElement('td');
+    emptyCell.colSpan = 6;
+    emptyCell.className = 'empty-row';
+    emptyCell.textContent = 'Belum ada data absen pulang.';
+    emptyRow.appendChild(emptyCell);
+    tbody.appendChild(emptyRow);
+    return;
+  }
+
+  records.forEach((record, index) => {
+    const karyawan = appState.karyawan.find((k) => k.id === record.karyawanId);
+    const namaLabel = karyawan ? `${karyawan.nik} - ${karyawan.nama}` : 'Karyawan Terhapus';
+
+    const row = document.createElement('tr');
+
+    const cNo = document.createElement('td');
+    cNo.textContent = String(index + 1);
+
+    const cTanggal = document.createElement('td');
+    cTanggal.textContent = record.tanggal;
+
+    const cKaryawan = document.createElement('td');
+    cKaryawan.textContent = namaLabel;
+
+    const cMasuk = document.createElement('td');
+    cMasuk.textContent = record.jamMasuk || '-';
+
+    const cPulang = document.createElement('td');
+    cPulang.textContent = record.jamPulang || '-';
+
+    const cDurasi = document.createElement('td');
+    cDurasi.textContent = record.durasiKerja || '-';
+
+    row.append(cNo, cTanggal, cKaryawan, cMasuk, cPulang, cDurasi);
+    tbody.appendChild(row);
+  });
+}
+
+/**
+ * Inisialisasi modul Absen Pulang.
+ */
+function initAbsenPulangModule() {
+  const tanggalInput = document.getElementById('pulang-tanggal');
+  const form = document.getElementById('form-absen-pulang');
+
+  if (tanggalInput && !tanggalInput.value) {
+    tanggalInput.value = getTodayDateString();
+  }
+
+  renderKaryawanOptions();
+  renderAbsenPulangTable();
+
+  if (form) {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const selectKaryawan = document.getElementById('pulang-karyawan');
+      const inputTanggal = document.getElementById('pulang-tanggal');
+
+      const result = catatWaktuAbsensi(
+        selectKaryawan ? selectKaryawan.value : '',
+        inputTanggal ? inputTanggal.value : '',
+        'pulang'
+      );
+
+      showFeedback('pulang-feedback', result.message, result.ok);
+      if (result.ok) {
+        renderAbsenPulangTable();
+        renderRekapitulasiTable();
+      }
+    });
+  }
+}
+
+/**
+ * Merender tabel rekapitulasi absensi lengkap.
+ */
+function renderRekapitulasiTable() {
+  const tbody = document.getElementById('tabel-rekapitulasi-body');
+  if (!tbody) return;
+
+  tbody.innerHTML = '';
+
+  if (appState.absensi.length === 0) {
+    const emptyRow = document.createElement('tr');
+    const emptyCell = document.createElement('td');
+    emptyCell.colSpan = 9;
+    emptyCell.className = 'empty-row';
+    emptyCell.textContent = 'Belum ada data rekapitulasi absensi.';
+    emptyRow.appendChild(emptyCell);
+    tbody.appendChild(emptyRow);
+    return;
+  }
+
+  appState.absensi.forEach((record, index) => {
+    const karyawan = appState.karyawan.find((k) => k.id === record.karyawanId);
+
+    const row = document.createElement('tr');
+
+    const cNo = document.createElement('td');
+    cNo.textContent = String(index + 1);
+
+    const cTanggal = document.createElement('td');
+    cTanggal.textContent = record.tanggal;
+
+    const cNik = document.createElement('td');
+    cNik.textContent = karyawan ? karyawan.nik : '-';
+
+    const cNama = document.createElement('td');
+    cNama.textContent = karyawan ? karyawan.nama : 'Karyawan Terhapus';
+
+    const cJabatan = document.createElement('td');
+    cJabatan.textContent = karyawan ? karyawan.jabatan : '-';
+
+    const cMasuk = document.createElement('td');
+    cMasuk.textContent = record.jamMasuk || '-';
+
+    const cStatus = document.createElement('td');
+    cStatus.textContent = record.statusMasuk || '-';
+
+    const cPulang = document.createElement('td');
+    cPulang.textContent = record.jamPulang || '-';
+
+    const cDurasi = document.createElement('td');
+    cDurasi.textContent = record.durasiKerja || '-';
+
+    row.append(
+      cNo,
+      cTanggal,
+      cNik,
+      cNama,
+      cJabatan,
+      cMasuk,
+      cStatus,
+      cPulang,
+      cDurasi
+    );
+    tbody.appendChild(row);
+  });
+}
+
+/**
+ * Inisialisasi modul Rekapitulasi.
+ */
+function initRekapitulasiModule() {
+  renderRekapitulasiTable();
+}
+
+/**
  * Navigasi dasar antar tab UI.
  */
 function initTabNavigation() {
@@ -463,4 +670,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initTabNavigation();
   initKaryawanModule();
   initAbsenMasukModule();
+  initAbsenPulangModule();
+  initRekapitulasiModule();
 });
