@@ -62,6 +62,27 @@ function saveKaryawanState() {
 }
 
 /**
+ * Menyimpan state absensi ke LocalStorage.
+ */
+function saveAbsensiState() {
+  localStorage.setItem(
+    APP_CONFIG.storageKeys.absensi,
+    JSON.stringify(appState.absensi)
+  );
+}
+
+/**
+ * Mengembalikan tanggal hari ini dalam format YYYY-MM-DD (waktu lokal).
+ */
+function getTodayDateString() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
  * Menampilkan pesan feedback pada elemen target.
  */
 function showFeedback(elementId, message, isSuccess) {
@@ -229,6 +250,188 @@ function initKaryawanModule() {
 }
 
 /**
+ * Mengisi ulang opsi dropdown karyawan di semua form absensi.
+ */
+function renderKaryawanOptions() {
+  const selects = document.querySelectorAll('.karyawan-select');
+  selects.forEach((select) => {
+    const previousValue = select.value;
+    select.innerHTML = '';
+
+    const defaultOption = document.createElement('option');
+    defaultOption.value = '';
+    defaultOption.textContent = '-- Pilih Karyawan --';
+    select.appendChild(defaultOption);
+
+    appState.karyawan.forEach((karyawan) => {
+      const option = document.createElement('option');
+      option.value = karyawan.id;
+      option.textContent = `${karyawan.nik} - ${karyawan.nama} (${karyawan.jabatan})`;
+      select.appendChild(option);
+    });
+
+    if (previousValue && appState.karyawan.some((k) => k.id === previousValue)) {
+      select.value = previousValue;
+    }
+  });
+}
+
+/**
+ * Mencatat waktu absensi karyawan (masuk / pulang).
+ */
+function catatWaktuAbsensi(karyawanId, tanggal, tipe, waktuSekarang = new Date()) {
+  const cleanKaryawanId = String(karyawanId || '').trim();
+  const cleanTanggal = String(tanggal || '').trim();
+  const cleanTipe = String(tipe || '').trim().toLowerCase();
+
+  if (!cleanKaryawanId) {
+    return { ok: false, message: 'Silakan pilih karyawan terlebih dahulu.' };
+  }
+
+  if (!cleanTanggal) {
+    return { ok: false, message: 'Tanggal absensi wajib diisi.' };
+  }
+
+  const karyawan = appState.karyawan.find((k) => k.id === cleanKaryawanId);
+  if (!karyawan) {
+    return { ok: false, message: 'Data karyawan tidak ditemukan.' };
+  }
+
+  if (cleanTipe !== 'masuk') {
+    return { ok: false, message: `Tipe absensi "${tipe}" tidak didukung.` };
+  }
+
+  const existingRecord = appState.absensi.find(
+    (item) => item.karyawanId === cleanKaryawanId && item.tanggal === cleanTanggal
+  );
+
+  if (existingRecord && existingRecord.jamMasuk) {
+    return {
+      ok: false,
+      message: `Gagal: ${karyawan.nama} sudah melakukan absen masuk pada tanggal ${cleanTanggal}.`,
+    };
+  }
+
+  // --- Bagian format waktu & batas masuk ---
+  const jam = String(waktuSekarang.getHours()).padStart(2, '0');
+  const menit = String(waktuSekarang.getMinutes()).padStart(2, '0');
+  const detik = String(waktuSekarang.getSeconds()).padStart(2, '0');
+  const waktuFormatted = `${jam}:${menit}:${detik}`;
+  const totalDetik =
+    waktuSekarang.getHours() * 3600 +
+    waktuSekarang.getMinutes() * 60 +
+    waktuSekarang.getSeconds();
+  const batasMasukDetik = 8 * 3600;
+  const statusMasuk = totalDetik <= batasMasukDetik ? 'Tepat Waktu' : 'Terlambat';
+  // --- Akhir bagian format waktu & batas masuk ---
+
+  const recordBaru = {
+    id: `ABS-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    karyawanId: cleanKaryawanId,
+    tanggal: cleanTanggal,
+    jamMasuk: waktuFormatted,
+    jamMasukMs: waktuSekarang.getTime(),
+    statusMasuk,
+    jamPulang: null,
+    jamPulangMs: null,
+    durasiKerja: null,
+  };
+
+  appState.absensi.push(recordBaru);
+  saveAbsensiState();
+
+  return {
+    ok: true,
+    message: `Absen masuk berhasil untuk ${karyawan.nama} (${waktuFormatted} - ${statusMasuk}).`,
+    data: recordBaru,
+  };
+}
+
+/**
+ * Merender tabel riwayat absen masuk.
+ */
+function renderAbsenMasukTable() {
+  const tbody = document.getElementById('tabel-absen-masuk-body');
+  if (!tbody) return;
+
+  tbody.innerHTML = '';
+
+  const records = appState.absensi.filter((item) => Boolean(item.jamMasuk));
+  if (records.length === 0) {
+    const emptyRow = document.createElement('tr');
+    const emptyCell = document.createElement('td');
+    emptyCell.colSpan = 5;
+    emptyCell.className = 'empty-row';
+    emptyCell.textContent = 'Belum ada data absen masuk.';
+    emptyRow.appendChild(emptyCell);
+    tbody.appendChild(emptyRow);
+    return;
+  }
+
+  records.forEach((record, index) => {
+    const karyawan = appState.karyawan.find((k) => k.id === record.karyawanId);
+    const namaLabel = karyawan ? `${karyawan.nik} - ${karyawan.nama}` : 'Karyawan Terhapus';
+
+    const row = document.createElement('tr');
+
+    const cNo = document.createElement('td');
+    cNo.textContent = String(index + 1);
+
+    const cTanggal = document.createElement('td');
+    cTanggal.textContent = record.tanggal;
+
+    const cKaryawan = document.createElement('td');
+    cKaryawan.textContent = namaLabel;
+
+    const cJam = document.createElement('td');
+    cJam.textContent = record.jamMasuk;
+
+    const cStatus = document.createElement('td');
+    cStatus.textContent = record.statusMasuk;
+
+    row.append(cNo, cTanggal, cKaryawan, cJam, cStatus);
+    tbody.appendChild(row);
+  });
+}
+
+/**
+ * Inisialisasi modul Absen Masuk.
+ */
+function initAbsenMasukModule() {
+  const tanggalInput = document.getElementById('masuk-tanggal');
+  const form = document.getElementById('form-absen-masuk');
+
+  if (tanggalInput && !tanggalInput.value) {
+    tanggalInput.value = getTodayDateString();
+  }
+
+  renderKaryawanOptions();
+  renderAbsenMasukTable();
+
+  if (form) {
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const selectKaryawan = document.getElementById('masuk-karyawan');
+      const inputTanggal = document.getElementById('masuk-tanggal');
+
+      const result = catatWaktuAbsensi(
+        selectKaryawan ? selectKaryawan.value : '',
+        inputTanggal ? inputTanggal.value : '',
+        'masuk'
+      );
+
+      showFeedback('masuk-feedback', result.message, result.ok);
+      if (result.ok) {
+        renderAbsenMasukTable();
+        if (typeof renderRekapitulasiTable === 'function') {
+          renderRekapitulasiTable();
+        }
+      }
+    });
+  }
+}
+
+/**
  * Navigasi dasar antar tab UI.
  */
 function initTabNavigation() {
@@ -259,4 +462,5 @@ document.addEventListener('DOMContentLoaded', () => {
   loadAppState();
   initTabNavigation();
   initKaryawanModule();
+  initAbsenMasukModule();
 });

@@ -148,11 +148,46 @@
         <div class="card">
           <div class="card-header">
             <h2>Absen Masuk</h2>
-            <span class="status-pill">Kerangka Awal</span>
+            <span class="status-pill">Aktif</span>
           </div>
-          <div class="placeholder-box">
-            <p>Area modul <strong>Absen Masuk</strong> (pencatatan jam masuk &amp; status kehadiran).</p>
-            <p class="placeholder-hint">Logika fitur akan diimplementasikan pada branch terpisah.</p>
+
+          <form id="form-absen-masuk" class="app-form" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="masuk-karyawan">Pilih Karyawan</label>
+                <select id="masuk-karyawan" class="karyawan-select" required>
+                  <option value="">-- Pilih Karyawan --</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="masuk-tanggal">Tanggal</label>
+                <input type="date" id="masuk-tanggal" required />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Catat Absen Masuk</button>
+            </div>
+          </form>
+
+          <div id="masuk-feedback" class="feedback-message" role="status" aria-live="polite" hidden></div>
+
+          <div class="table-responsive">
+            <table class="data-table" id="tabel-absen-masuk">
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Tanggal</th>
+                  <th>Karyawan</th>
+                  <th>Jam Masuk</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="tabel-absen-masuk-body">
+                <tr>
+                  <td colspan="5" class="empty-row">Belum ada data absen masuk.</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
