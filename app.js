@@ -776,6 +776,148 @@ function initEnvironmentSwitcher() {
   });
 }
 
+/**
+ * Menjalankan 3 skenario pengujian terisolasi lalu mengembalikan state awal.
+ */
+function jalankanPengujianAplikasi() {
+  const snapshotKaryawanRaw = localStorage.getItem(APP_CONFIG.storageKeys.karyawan);
+  const snapshotAbsensiRaw = localStorage.getItem(APP_CONFIG.storageKeys.absensi);
+  const snapshotKaryawanState = appState.karyawan.map((item) => ({ ...item }));
+  const snapshotAbsensiState = appState.absensi.map((item) => ({ ...item }));
+
+  const results = [];
+
+  try {
+    appState.karyawan = [];
+    appState.absensi = [];
+    saveKaryawanState();
+    saveAbsensiState();
+
+    // Skenario 1: Tambah karyawan baru
+    const resTambah = tambahKaryawan('UT-001', 'Karyawan Uji', 'QA Tester');
+    const karyawanUji = resTambah.data;
+    const passTambah =
+      Boolean(resTambah.ok) &&
+      Boolean(karyawanUji) &&
+      appState.karyawan.length === 1 &&
+      readStorageList(APP_CONFIG.storageKeys.karyawan).length === 1;
+
+    results.push({
+      nama: 'Skenario 1: Tambah karyawan baru',
+      pass: passTambah,
+      detail: passTambah
+        ? `Berhasil menyimpan ${karyawanUji.nik} - ${karyawanUji.nama} ke LocalStorage.`
+        : resTambah.message || 'Gagal menambahkan karyawan uji.',
+    });
+
+    // Skenario 2: Absen masuk pertama berhasil
+    const tanggalUji = '2026-12-10';
+    const waktuMasukPertama = new Date(2026, 11, 10, 7, 30, 0);
+    const resAbsen1 = karyawanUji
+      ? catatWaktuAbsensi(karyawanUji.id, tanggalUji, 'masuk', waktuMasukPertama)
+      : { ok: false, message: 'Karyawan uji tidak tersedia.' };
+    const passAbsen1 =
+      Boolean(resAbsen1.ok) &&
+      Boolean(resAbsen1.data) &&
+      resAbsen1.data.statusMasuk === 'IN-OK';
+
+    results.push({
+      nama: 'Skenario 2: Absen masuk pertama berhasil',
+      pass: passAbsen1,
+      detail: passAbsen1
+        ? `Tercatat ${resAbsen1.data.jamMasuk} dengan status ${resAbsen1.data.statusMasuk}.`
+        : resAbsen1.message || 'Absen masuk pertama gagal.',
+    });
+
+    // Skenario 3: Absen masuk kedua di hari yang sama ditolak
+    const waktuMasukKedua = new Date(2026, 11, 10, 8, 0, 0);
+    const resAbsen2 = karyawanUji
+      ? catatWaktuAbsensi(karyawanUji.id, tanggalUji, 'masuk', waktuMasukKedua)
+      : { ok: false, message: 'Karyawan uji tidak tersedia.' };
+    const passAbsen2 =
+      resAbsen2.ok === false &&
+      appState.absensi.length === 1;
+
+    results.push({
+      nama: 'Skenario 3: Absen masuk kedua di hari yang sama ditolak',
+      pass: passAbsen2,
+      detail: passAbsen2
+        ? `Ditolak sesuai validasi: "${resAbsen2.message}"`
+        : 'Validasi gagal menolak absen masuk ganda.',
+    });
+  } finally {
+    appState.karyawan = snapshotKaryawanState;
+    appState.absensi = snapshotAbsensiState;
+
+    if (snapshotKaryawanRaw === null) {
+      localStorage.removeItem(APP_CONFIG.storageKeys.karyawan);
+    } else {
+      localStorage.setItem(APP_CONFIG.storageKeys.karyawan, snapshotKaryawanRaw);
+    }
+
+    if (snapshotAbsensiRaw === null) {
+      localStorage.removeItem(APP_CONFIG.storageKeys.absensi);
+    } else {
+      localStorage.setItem(APP_CONFIG.storageKeys.absensi, snapshotAbsensiRaw);
+    }
+  }
+
+  return results;
+}
+
+/**
+ * Merender hasil pengujian PASS/FAIL ke panel Test Runner.
+ */
+function renderTestRunnerResults(results) {
+  const summaryEl = document.getElementById('test-runner-summary');
+  const listEl = document.getElementById('test-runner-results');
+  if (!listEl) return;
+
+  const totalPass = results.filter((item) => item.pass).length;
+  const allPassed = totalPass === results.length;
+
+  if (summaryEl) {
+    summaryEl.textContent = `Hasil Pengujian: ${totalPass}/${results.length} skenario PASS (${allPassed ? 'PASS' : 'FAIL'})`;
+    summaryEl.className = `test-summary ${allPassed ? 'is-pass' : 'is-fail'}`;
+    summaryEl.hidden = false;
+  }
+
+  listEl.innerHTML = '';
+  results.forEach((item) => {
+    const li = document.createElement('li');
+    li.className = 'test-item';
+
+    const infoWrap = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = item.nama;
+    const detail = document.createElement('div');
+    detail.className = 'test-item-detail';
+    detail.textContent = item.detail;
+    infoWrap.append(title, detail);
+
+    const badge = document.createElement('span');
+    badge.className = `test-badge ${item.pass ? 'is-pass' : 'is-fail'}`;
+    badge.textContent = item.pass ? 'PASS' : 'FAIL';
+
+    li.append(infoWrap, badge);
+    listEl.appendChild(li);
+  });
+}
+
+/**
+ * Inisialisasi panel Test Runner.
+ */
+function initTestRunnerModule() {
+  const runBtn = document.getElementById('btn-run-tests');
+  if (!runBtn) return;
+
+  runBtn.addEventListener('click', () => {
+    const results = jalankanPengujianAplikasi();
+    renderTestRunnerResults(results);
+    debugLog('Hasil Test Runner:', results);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   applyEnvironment(resolveInitialEnvironmentKey(), false);
   initEnvironmentSwitcher();
@@ -784,4 +926,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initAbsenMasukModule();
   initAbsenPulangModule();
   initRekapitulasiModule();
+  initTestRunnerModule();
 });
