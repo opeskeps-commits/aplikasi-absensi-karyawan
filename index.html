@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Informasi Absensi Karyawan</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-wrapper">
+    <header class="app-header">
+      <div class="header-brand">
+        <h1>Sistem Informasi Absensi Karyawan</h1>
+        <p class="header-subtitle">Kerangka Awal Aplikasi Berbasis Web &amp; LocalStorage</p>
+      </div>
+      <div class="header-meta">
+        <span class="env-badge" id="env-badge" aria-label="Environment aplikasi">
+          <span class="env-dot" aria-hidden="true"></span>
+          Environment: Development
+        </span>
+      </div>
+    </header>
+
+    <nav class="tab-nav" role="tablist" aria-label="Navigasi Modul Absensi">
+      <button
+        type="button"
+        class="tab-button is-active"
+        role="tab"
+        aria-selected="true"
+        aria-controls="tab-data-karyawan"
+        data-tab="data-karyawan"
+      >
+        Data Karyawan
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="tab-absen-masuk"
+        data-tab="absen-masuk"
+      >
+        Absen Masuk
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="tab-absen-pulang"
+        data-tab="absen-pulang"
+      >
+        Absen Pulang
+      </button>
+      <button
+        type="button"
+        class="tab-button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="tab-rekapitulasi"
+        data-tab="rekapitulasi"
+      >
+        Rekapitulasi
+      </button>
+    </nav>
+
+    <main class="app-main">
+      <section
+        id="tab-data-karyawan"
+        class="tab-panel is-active"
+        role="tabpanel"
+        aria-labelledby="data-karyawan"
+      >
+        <div class="card">
+          <div class="card-header">
+            <h2>Data Karyawan</h2>
+            <span class="status-pill">Kerangka Awal</span>
+          </div>
+          <div class="placeholder-box">
+            <p>Area modul <strong>Data Karyawan</strong> (CRUD data karyawan &amp; penyimpanan LocalStorage).</p>
+            <p class="placeholder-hint">Logika fitur akan diimplementasikan pada branch terpisah.</p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="tab-absen-masuk"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="absen-masuk"
+        hidden
+      >
+        <div class="card">
+          <div class="card-header">
+            <h2>Absen Masuk</h2>
+            <span class="status-pill">Kerangka Awal</span>
+          </div>
+          <div class="placeholder-box">
+            <p>Area modul <strong>Absen Masuk</strong> (pencatatan jam masuk &amp; status kehadiran).</p>
+            <p class="placeholder-hint">Logika fitur akan diimplementasikan pada branch terpisah.</p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="tab-absen-pulang"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="absen-pulang"
+        hidden
+      >
+        <div class="card">
+          <div class="card-header">
+            <h2>Absen Pulang</h2>
+            <span class="status-pill">Kerangka Awal</span>
+          </div>
+          <div class="placeholder-box">
+            <p>Area modul <strong>Absen Pulang</strong> (pencatatan jam pulang &amp; durasi kerja).</p>
+            <p class="placeholder-hint">Logika fitur akan diimplementasikan pada branch terpisah.</p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="tab-rekapitulasi"
+        class="tab-panel"
+        role="tabpanel"
+        aria-labelledby="rekapitulasi"
+        hidden
+      >
+        <div class="card">
+          <div class="card-header">
+            <h2>Rekapitulasi</h2>
+            <span class="status-pill">Kerangka Awal</span>
+          </div>
+          <div class="placeholder-box">
+            <p>Area modul <strong>Rekapitulasi</strong> (ringkasan &amp; laporan absensi karyawan).</p>
+            <p class="placeholder-hint">Logika fitur akan diimplementasikan pada branch terpisah.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>Sistem Informasi Absensi Karyawan &bull; Vanilla HTML, CSS, JS &amp; LocalStorage</p>
+    </footer>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
