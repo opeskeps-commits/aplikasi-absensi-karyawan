@@ -346,16 +346,19 @@ function catatWaktuAbsensi(karyawanId, tanggal, tipe, waktuSekarang = new Date()
   }
 
   // --- Bagian format waktu & batas masuk ---
+  const tahun = waktuSekarang.getFullYear();
+  const bulan = String(waktuSekarang.getMonth() + 1).padStart(2, '0');
+  const hari = String(waktuSekarang.getDate()).padStart(2, '0');
   const jam = String(waktuSekarang.getHours()).padStart(2, '0');
   const menit = String(waktuSekarang.getMinutes()).padStart(2, '0');
   const detik = String(waktuSekarang.getSeconds()).padStart(2, '0');
-  const waktuFormatted = `${jam}:${menit}:${detik}`;
+  const waktuFormatted = `${tahun}-${bulan}-${hari}T${jam}:${menit}:${detik}`;
   const totalDetik =
     waktuSekarang.getHours() * 3600 +
     waktuSekarang.getMinutes() * 60 +
     waktuSekarang.getSeconds();
-  const batasMasukDetik = 8 * 3600;
-  const statusMasuk = totalDetik <= batasMasukDetik ? 'Tepat Waktu' : 'Terlambat';
+  const batasMasukDetik = 7 * 3600 + 45 * 60; // 07:45:00
+  const statusMasuk = totalDetik <= batasMasukDetik ? 'IN-OK' : 'IN-LATE';
   // --- Akhir bagian format waktu & batas masuk ---
 
   const recordBaru = {
